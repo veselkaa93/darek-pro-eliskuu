@@ -23,11 +23,13 @@
     color:#fff; background:#000; border:2px solid #ff2e74; border-radius:4px; padding:.5em 1.4em; cursor:pointer; white-space:nowrap;
     box-shadow:0 0 20px #ff2e74; opacity:0; pointer-events:none; transition:opacity 1s; }
   #kbtn.videt { opacity:1; pointer-events:auto; }
-  #kytice { position:fixed; inset:0; z-index:10; background:#000; color:#d9c3d0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+  #kytice { position:fixed; top:0; left:0; right:0; bottom:0; z-index:10; background:#000; color:#d9c3d0; display:flex; flex-direction:column; align-items:center; justify-content:center;
     padding:calc(10px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px)); box-sizing:border-box;
     font-family:ui-monospace,Menlo,Consolas,monospace; opacity:0; pointer-events:none; transition:opacity 2.5s; }
   #kytice.videt { opacity:1; pointer-events:auto; }
-  #kytice canvas { position:static; width:min(100%,calc(62vh*.8)); height:auto; aspect-ratio:4/5; display:block; }
+  #kytice > * { margin:4px 0; }
+  #kytice canvas { position:static; display:block; flex:none; }
+  @media (max-width:700px) { #kytice #kcode { font-size:10px; height:9.6em; } #kytice .kh, #kytice #kcap { font-size:11px; } }
   #kytice #kcap { font-size:13px; color:#ff5fa8; }
   #kytice .kh { width:min(720px,100%); font-size:13px; }
   #kytice #kcode { width:min(720px,100%); height:12.6em; overflow:hidden; font-size:12px; line-height:1.45; white-space:pre; }
@@ -249,14 +251,17 @@ btn.onclick = () => {
     }, 1200 + i * 1800);
   });
   const posl = [...radky[radky.length - 1].trim()].length;
-  setTimeout(spustKytici, 1200 + (radky.length - 1) * 1800 + posl * 42 + 300);
+  setTimeout(() => { try { spustKytici(); } catch (e) { kyticeChyba(e); } }, 1200 + (radky.length - 1) * 1800 + posl * 42 + 300);
 };
 
+function kyticeChyba(e){const k=document.getElementById('kytice');k.classList.add('videt');window.kyticeAktivni=true;document.getElementById('kcap').textContent='Chyba: '+(e&&e.message?e.message:e);}
 let kyticeSpustena=false;
 function spustKytici(){
 if(kyticeSpustena)return;kyticeSpustena=true;
 
-const COLS=160,ROWS=200,CS=5,INTRO=13,SHOT=12,BASE=44;
+const MOB=Math.min(innerWidth,innerHeight)<700||('ontouchstart' in window);
+const COLS=MOB?112:160,ROWS=MOB?140:200,CS=MOB?4:5,INTRO=13,SHOT=12,BASE=44*ROWS/200,Q=MOB?.55:1;
+const NS=MOB?18:24,NK=MOB?8:12,CN=MOB?240:360,CJ=MOB?36:50;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cv=document.getElementById('kc'),ctx=cv.getContext('2d');cv.width=COLS*CS;cv.height=ROWS*CS;
 const sm=document.createElement('canvas');sm.width=COLS;sm.height=ROWS;const sx=sm.getContext('2d');
@@ -264,14 +269,14 @@ const img=sx.createImageData(COLS,ROWS);
 // textová maska
 const SRC="def build_rose(points, axis, light, dark, spin, spacing): frame = flower_frame(axis, spin) origin = DOME_CENTER + axis * 1.60 petals = 17 reach = ROSE_SIZE * 0.95 lean = math.radians(3 + 62 * q) curl = smoothstep(0.62, 1.0, s) angle = GOLDEN * k + u * span pos = origin + local @ frame ";
 const mk=document.createElement('canvas');mk.width=cv.width;mk.height=cv.height;const m=mk.getContext('2d');
-m.fillStyle='#5a5a5a';m.fillRect(0,0,mk.width,mk.height);m.font='bold 6px monospace';m.textAlign='center';m.fillStyle='#fff';
+m.fillStyle='#5a5a5a';m.fillRect(0,0,mk.width,mk.height);m.font='bold '+(CS+1)+'px monospace';m.textAlign='center';m.fillStyle='#fff';
 {let q=0;for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){let c=SRC[q++%SRC.length];if(c===' ')c='01{}[]=*+'[(x*7+y*3)%9];m.fillText(c,x*CS+CS/2,y*CS+CS-1);}}
 
 // geometrie
 const X=[],Y=[],Z=[],R=[],G=[],B=[],T=[],PH=[],SP=[];
 const rnd=Math.random,mix=(a,b,k)=>a+(b-a)*k;
 const cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-const nm=a=>{const l=Math.hypot(...a);return a.map(q=>q/l)};
+const nm=a=>{const l=Math.sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2]);return a.map(q=>q/l)};
 const dir=(e,a)=>[Math.cos(e)*Math.cos(a),Math.sin(e),Math.cos(e)*Math.sin(a)];
 function add(p,r,g,b,t,sp){X.push(p[0]);Y.push(p[1]);Z.push(p[2]);R.push(Math.min(255,r));G.push(Math.min(255,g));B.push(Math.min(255,b));T.push(t);PH.push(rnd()*6.28);SP.push(sp||0);}
 function fr(n){const ref=Math.abs(n[1])>.9?[1,0,0]:[0,1,0];const u=nm(cr(ref,n));return[u,cr(n,u)];}
@@ -281,8 +286,8 @@ function lily(n,L,spin,t0,t1){
   for(let i=0;i<6;i++){
     const a=spin+i*Math.PI/3,ca=Math.cos(a),sa=Math.sin(a);
     const d=[u[0]*ca+v[0]*sa,u[1]*ca+v[1]*sa,u[2]*ca+v[2]*sa],w=cr(n,d);
-    for(let j=0;j<=24;j++){const s=j/24;
-      for(let k=0;k<=12;k++){const t=k/6-1,e=Math.abs(t);
+    for(let j=0;j<=NS;j++){const s=j/NS;
+      for(let k=0;k<=NK;k++){const t=k/(NK/2)-1,e=Math.abs(t);
         const shape=Math.pow(Math.sin(Math.PI*Math.pow(s*.96+.02,.8)),.7);
         const lat=.42*L*t*shape,h=L*(.5*s*(1-.55*s))+.1*L*t*t*s+.02*L*Math.sin(t*4+s*9+i);
         const p=[n[0]+d[0]*L*s+w[0]*lat+n[0]*h,n[1]+d[1]*L*s+w[1]*lat+n[1]*h,n[2]+d[2]*L*s+w[2]*lat+n[2]*h];
@@ -309,7 +314,7 @@ function lily(n,L,spin,t0,t1){
 }
 function rose(n,Rr,t0,t1){
   const[u,v]=fr(n);
-  for(let k=0;k<560;k++){const q=k/560,a=k*2.39996,rad=Rr*Math.sqrt(q),h=Rr*.75*Math.sqrt(1-q*q*.8);
+  const RN=560*Q|0;for(let k=0;k<RN;k++){const q=k/RN,a=k*2.39996,rad=Rr*Math.sqrt(q),h=Rr*.75*Math.sqrt(1-q*q*.8);
     const band=.5+.5*Math.sin(Math.sqrt(q)*38+Math.cos(a*2));
     const p=[n[0]*.88+u[0]*rad*Math.cos(a)+v[0]*rad*Math.sin(a)+n[0]*h,n[1]*.88+u[1]*rad*Math.cos(a)+v[1]*rad*Math.sin(a)+n[1]*h,n[2]*.88+u[2]*rad*Math.cos(a)+v[2]*rad*Math.sin(a)+n[2]*h];
     add(p,mix(95,205,band),mix(35,125,band),mix(72,165,band),t0+(t1-t0)*rnd());}
@@ -321,9 +326,9 @@ for(let k=0;k<6;k++)LIL.push({n:dir(.42,k*1.0472+.6),L:.64});
 for(let k=0;k<5;k++)LIL.push({n:dir(-.14,k*1.2566+.9),L:.58});
 LIL.forEach((l,k)=>{const t0=k?.1+k/17*.5:0;lily(l.n,l.L,rnd()*6,t0,t0+.2);});
 [[.2,.2],[-.05,2.6],[.5,4.1],[-.2,5.3]].forEach(([e,a],i)=>rose(dir(e,a),.4,.1+i*.05,.4));
-for(let i=0;i<9000;i++){const d=nm([rnd()-.5,rnd()-.5,rnd()-.5]),r=.86+rnd()*.06,g=d[1]<.05&&rnd()<.5;
+for(let i=0;i<9000*Q;i++){const d=nm([rnd()-.5,rnd()-.5,rnd()-.5]),r=.86+rnd()*.06,g=d[1]<.05&&rnd()<.5;
   add(d.map(q=>q*r),g?35:85,g?85:32,g?48:65,.05+rnd()*.4);}
-for(let i=0;i<360;i++)for(let j=0;j<=50;j++){const th=i/360*6.2832,f=j/50,y=mix(-2.35,-.5,f);
+for(let i=0;i<CN;i++)for(let j=0;j<=CJ;j++){const th=i/CN*6.2832,f=j/CJ,y=mix(-2.35,-.5,f);
   let r=mix(.04,1.5,f)*(1+.07*Math.sin(th*9+f*2));if(f>.92)r*=1+(f-.92)*1.2;
   const x=r*Math.cos(th),z=r*Math.sin(th),pl=.5+.5*Math.sin(th*9+f*2),sh=.75+.35*Math.sin(th)*f;
   add([x,y,z],mix(150,222,pl)*sh,mix(82,148,pl)*sh,mix(125,188,pl)*sh,.58+.27*f+rnd()*.03);}
@@ -340,8 +345,8 @@ for(let i=0;i<120;i++){const d=nm([rnd()-.5,rnd()-.5,rnd()-.5]);add([d[0]*.1,-1.
 for(const[bx,by,bz]of[[-.62,1.15,.62],[-1.0,.8,.5]])for(let w=-1;w<=1;w+=2)for(let i=0;i<300;i++){
   const a=rnd()*6.2832,r=Math.sqrt(rnd()),ex=r*Math.cos(a)*.14,ey=r*Math.sin(a)*.1,k=.7+.5*(1-r);
   add([bx+w*(.16+ex*.9),by+ey,bz+(rnd()-.5)*.02+w*ex*.15],70*k,(150+rnd()*30)*k,235*k,.72+rnd()*.1,1);}
-const N=X.length,fX=Float32Array.from(X),fY=Float32Array.from(Y),fZ=Float32Array.from(Z),fT=Float32Array.from(T),fP=Float32Array.from(PH),fS=Uint8Array.from(SP);
-const cR=Uint8Array.from(R),cG=Uint8Array.from(G),cB=Uint8Array.from(B);
+const N=X.length,fX=new Float32Array(X),fY=new Float32Array(Y),fZ=new Float32Array(Z),fT=new Float32Array(T),fP=new Float32Array(PH),fS=new Uint8Array(SP);
+const cR=new Uint8Array(R),cG=new Uint8Array(G),cB=new Uint8Array(B);
 const zb=new Float32Array(COLS*ROWS),rr=new Uint8Array(COLS*ROWS),gg=new Uint8Array(COLS*ROWS),bb=new Uint8Array(COLS*ROWS);
 
 // kamera
@@ -355,6 +360,8 @@ function cam(t){
   const f=u<4?0:u<6?ease((u-4)/2):u<9?1:u<11?1-ease((u-9)/2):0;
   return{f,fi:SHOTS[k%SHOTS.length],Z:3.3};
 }
+const fit=()=>{const w=Math.max(120,Math.min(innerWidth-20,(innerHeight-(MOB?200:240))*.8));cv.style.width=w+'px';cv.style.height=(w*1.25)+'px';};
+fit();addEventListener('resize',fit);
 let t0=performance.now(),last=t0;
 function render(t){
   const p=reduced?1:Math.min(1,t/INTRO),c=cam(t),ang=reduced?.6:.3+t*.22,tilt=.2;
@@ -362,7 +369,7 @@ function render(t){
   const fl=LIL[c.fi].n,fp=[fl[0]*1.25,fl[1]*1.25,fl[2]*1.25];
   const tg=[mix(OV[0],fp[0],c.f),mix(OV[1],fp[1],c.f),mix(OV[2],fp[2],c.f)];
   const tx=tg[0]*ca+tg[2]*sa,tz1=-tg[0]*sa+tg[2]*ca,ty=tg[1]*ct-tz1*st,tz=tg[1]*st+tz1*ct;
-  const sc=BASE*Math.exp(Math.log(c.Z)*c.f),sz=Math.max(2,Math.round(sc*.05)),half=sz>>1;
+  const sc=BASE*Math.exp(Math.log(c.Z)*c.f),sz=Math.min(MOB?6:10,Math.max(2,Math.round(sc*.05))),half=sz>>1;
   zb.fill(-1e9);
   for(let i=0;i<N;i++){
     if(fT[i]>p)continue;
@@ -410,14 +417,15 @@ function typeCode(dt,t){
   codeEl.innerHTML=rows.slice(-12).join('\n');
 }
 function loop(now){
-  const t=(now-t0)/1000,dt=Math.min(.1,(now-last)/1000);last=now;
-  render(t);typeCode(dt,t);requestAnimationFrame(loop);
+  const t=Math.max(0,(now-t0)/1000),dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;
+  try{render(t);typeCode(dt,t);}catch(e){kyticeChyba(e);return;}
+  requestAnimationFrame(loop);
 }
-let ukazano=false;
+let ukazano=false,casKytice;
 const kbtn=document.getElementById('kbtn');
-const ukaz=()=>{if(ukazano)return;ukazano=true;clearTimeout(casKytice);kbtn.classList.remove('videt');document.getElementById('kytice').classList.add('videt');window.kyticeAktivni=true;t0=performance.now();last=t0;requestAnimationFrame(loop);};
+const ukaz=()=>{if(ukazano)return;ukazano=true;clearTimeout(casKytice);kbtn.classList.remove('videt');document.getElementById('c').style.display='none';document.getElementById('kytice').classList.add('videt');window.kyticeAktivni=true;t0=performance.now();last=t0;requestAnimationFrame(loop);};
 kbtn.classList.add('videt');kbtn.onclick=ukaz;
-const casKytice=setTimeout(ukaz,5000);
+casKytice=setTimeout(ukaz,5000);
 }
 </script>
 </body>
