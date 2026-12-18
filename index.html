@@ -18,6 +18,21 @@
     transition:opacity 1.1s ease, filter 1.1s ease, transform 1.1s cubic-bezier(.2,.7,.2,1);
     text-shadow:0 0 10px #ff2e74, 0 0 4px #000; will-change:opacity, transform, filter; }
   #basen p.videt { opacity:1; filter:blur(0); transform:translateY(0); }
+
+  #kbtn { position:fixed; left:50%; bottom:8%; z-index:5; transform:translateX(-50%); font:1.6rem 'VT323', monospace;
+    color:#fff; background:#000; border:2px solid #ff2e74; border-radius:4px; padding:.5em 1.4em; cursor:pointer; white-space:nowrap;
+    box-shadow:0 0 20px #ff2e74; opacity:0; pointer-events:none; transition:opacity 1s; }
+  #kbtn.videt { opacity:1; pointer-events:auto; }
+  #kytice { position:fixed; inset:0; z-index:10; background:#000; color:#d9c3d0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+    padding:calc(10px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px)); box-sizing:border-box;
+    font-family:ui-monospace,Menlo,Consolas,monospace; opacity:0; pointer-events:none; transition:opacity 2.5s; }
+  #kytice.videt { opacity:1; pointer-events:auto; }
+  #kytice canvas { position:static; width:min(100%,calc(62vh*.8)); height:auto; aspect-ratio:4/5; display:block; }
+  #kytice #kcap { font-size:13px; color:#ff5fa8; }
+  #kytice .kh { width:min(720px,100%); font-size:13px; }
+  #kytice #kcode { width:min(720px,100%); height:12.6em; overflow:hidden; font-size:12px; line-height:1.45; white-space:pre; }
+  #kytice .n { color:#5f4f58; display:inline-block; width:3em; }
+  #kytice .k { color:#ff6fb0; font-style:normal; } #kytice .m { color:#ffa45c; } #kytice .f { color:#8fd0ff; }
 </style>
 </head>
 <body>
@@ -70,6 +85,9 @@ tak je to jediné – s tebou dál šťastně žít. ❤️
 <canvas id="c"></canvas>
 <div id="basen"></div>
 <button id="tlacitko">Klikni 🌰</button>
+<button id="kbtn">Ještě něco pro tebe 🌸</button>
+<div id="kytice"><canvas id="kc"></canvas><div id="kcap">posílám digitální květiny, které nikdy nevadnou …</div><div class="kh">halilcolak.dev</div><div id="kcode" aria-hidden="true"></div></div>
+
 
 <script>
 const c = document.getElementById('c'), x = c.getContext('2d');
@@ -129,6 +147,7 @@ const dest = Array.from({length: 220}, () => ({x: Math.random(), y: Math.random(
 
 let pred = start;
 function kresli(ted) {
+  if (window.kyticeAktivni) { pred = ted; requestAnimationFrame(kresli); return; }
   const cas = (ted - start) / 1000, dt = Math.min((ted - pred) / 1000, .05); pred = ted;
   x.clearRect(0, 0, W, H);
 
@@ -229,7 +248,177 @@ btn.onclick = () => {
       vybuch(Math.random() * W, p.getBoundingClientRect().top, 3);
     }, 1200 + i * 1800);
   });
+  const posl = [...radky[radky.length - 1].trim()].length;
+  setTimeout(spustKytici, 1200 + (radky.length - 1) * 1800 + posl * 42 + 300);
 };
+
+let kyticeSpustena=false;
+function spustKytici(){
+if(kyticeSpustena)return;kyticeSpustena=true;
+
+const COLS=160,ROWS=200,CS=5,INTRO=13,SHOT=12,BASE=44;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv=document.getElementById('kc'),ctx=cv.getContext('2d');cv.width=COLS*CS;cv.height=ROWS*CS;
+const sm=document.createElement('canvas');sm.width=COLS;sm.height=ROWS;const sx=sm.getContext('2d');
+const img=sx.createImageData(COLS,ROWS);
+// textová maska
+const SRC="def build_rose(points, axis, light, dark, spin, spacing): frame = flower_frame(axis, spin) origin = DOME_CENTER + axis * 1.60 petals = 17 reach = ROSE_SIZE * 0.95 lean = math.radians(3 + 62 * q) curl = smoothstep(0.62, 1.0, s) angle = GOLDEN * k + u * span pos = origin + local @ frame ";
+const mk=document.createElement('canvas');mk.width=cv.width;mk.height=cv.height;const m=mk.getContext('2d');
+m.fillStyle='#5a5a5a';m.fillRect(0,0,mk.width,mk.height);m.font='bold 6px monospace';m.textAlign='center';m.fillStyle='#fff';
+{let q=0;for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){let c=SRC[q++%SRC.length];if(c===' ')c='01{}[]=*+'[(x*7+y*3)%9];m.fillText(c,x*CS+CS/2,y*CS+CS-1);}}
+
+// geometrie
+const X=[],Y=[],Z=[],R=[],G=[],B=[],T=[],PH=[],SP=[];
+const rnd=Math.random,mix=(a,b,k)=>a+(b-a)*k;
+const cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const nm=a=>{const l=Math.hypot(...a);return a.map(q=>q/l)};
+const dir=(e,a)=>[Math.cos(e)*Math.cos(a),Math.sin(e),Math.cos(e)*Math.sin(a)];
+function add(p,r,g,b,t,sp){X.push(p[0]);Y.push(p[1]);Z.push(p[2]);R.push(Math.min(255,r));G.push(Math.min(255,g));B.push(Math.min(255,b));T.push(t);PH.push(rnd()*6.28);SP.push(sp||0);}
+function fr(n){const ref=Math.abs(n[1])>.9?[1,0,0]:[0,1,0];const u=nm(cr(ref,n));return[u,cr(n,u)];}
+const lin=(c,d,a,e,b)=>[c[0]+d[0]*a+e[0]*b,c[1]+d[1]*a+e[1]*b,c[2]+d[2]*a+e[2]*b];
+function lily(n,L,spin,t0,t1){
+  const[u,v]=fr(n),sh=.85+rnd()*.3;
+  for(let i=0;i<6;i++){
+    const a=spin+i*Math.PI/3,ca=Math.cos(a),sa=Math.sin(a);
+    const d=[u[0]*ca+v[0]*sa,u[1]*ca+v[1]*sa,u[2]*ca+v[2]*sa],w=cr(n,d);
+    for(let j=0;j<=24;j++){const s=j/24;
+      for(let k=0;k<=12;k++){const t=k/6-1,e=Math.abs(t);
+        const shape=Math.pow(Math.sin(Math.PI*Math.pow(s*.96+.02,.8)),.7);
+        const lat=.42*L*t*shape,h=L*(.5*s*(1-.55*s))+.1*L*t*t*s+.02*L*Math.sin(t*4+s*9+i);
+        const p=[n[0]+d[0]*L*s+w[0]*lat+n[0]*h,n[1]+d[1]*L*s+w[1]*lat+n[1]*h,n[2]+d[2]*L*s+w[2]*lat+n[2]*h];
+        let r,g,b;
+        if(s<.14){r=170;g=200;b=120;}else{
+          const q=Math.min(1,(s-.14)/.5);r=mix(150,240,q);g=mix(20,65,q);b=mix(85,145,q);
+          const lt=Math.min(1,Math.max(Math.max(0,e-.55)/.45*.8,Math.max(0,s-.7)/.3*.9));
+          r=mix(r,255,lt);g=mix(g,205,lt);b=mix(b,228,lt);
+          if(e<.09){r=mix(r,255,.6);g=mix(g,200,.6);b=mix(b,225,.6);}
+          if(s>.15&&s<.65&&Math.sin(s*47+i*3)*Math.sin(t*23+i)>.82){r=110;g=10;b=60;}
+        }
+        const k2=(.7+.5*s)*sh;
+        add(p,r*k2,g*k2,b*k2,t0+(t1-t0)*(.5*s+i/6*.2+rnd()*.3),1);
+      }}
+  }
+  for(let i=0;i<7;i++){
+    const a=spin+.4+i*.9,ca=Math.cos(a),sa=Math.sin(a),l=L*(i==6?.3:.5);
+    const d=[u[0]*ca+v[0]*sa,u[1]*ca+v[1]*sa,u[2]*ca+v[2]*sa];
+    const tip=q=>[n[0]+d[0]*l*q+n[0]*L*.55*q,n[1]+d[1]*l*q+n[1]*L*.55*q,n[2]+d[2]*l*q+n[2]*L*.55*q];
+    for(let j=0;j<=14;j++)add(tip(j/14),225,232,185,t0+(t1-t0)*(.1+.1*rnd()));
+    const e=tip(1);
+    for(let j=0;j<22;j++)add([e[0]+(rnd()-.5)*L*.2*Math.abs(d[0])+(rnd()-.5)*.02,e[1]+(rnd()-.5)*.03,e[2]+(rnd()-.5)*L*.2*Math.abs(d[2])+(rnd()-.5)*.02],215+rnd()*30,90+rnd()*20,25,t0+(t1-t0)*.3,1);
+  }
+}
+function rose(n,Rr,t0,t1){
+  const[u,v]=fr(n);
+  for(let k=0;k<560;k++){const q=k/560,a=k*2.39996,rad=Rr*Math.sqrt(q),h=Rr*.75*Math.sqrt(1-q*q*.8);
+    const band=.5+.5*Math.sin(Math.sqrt(q)*38+Math.cos(a*2));
+    const p=[n[0]*.88+u[0]*rad*Math.cos(a)+v[0]*rad*Math.sin(a)+n[0]*h,n[1]*.88+u[1]*rad*Math.cos(a)+v[1]*rad*Math.sin(a)+n[1]*h,n[2]*.88+u[2]*rad*Math.cos(a)+v[2]*rad*Math.sin(a)+n[2]*h];
+    add(p,mix(95,205,band),mix(35,125,band),mix(72,165,band),t0+(t1-t0)*rnd());}
+}
+const LIL=[];
+LIL.push({n:[0,1,0],L:.74});
+for(let k=0;k<5;k++)LIL.push({n:dir(1.0,k*1.2566+.3),L:.64});
+for(let k=0;k<6;k++)LIL.push({n:dir(.42,k*1.0472+.6),L:.64});
+for(let k=0;k<5;k++)LIL.push({n:dir(-.14,k*1.2566+.9),L:.58});
+LIL.forEach((l,k)=>{const t0=k?.1+k/17*.5:0;lily(l.n,l.L,rnd()*6,t0,t0+.2);});
+[[.2,.2],[-.05,2.6],[.5,4.1],[-.2,5.3]].forEach(([e,a],i)=>rose(dir(e,a),.4,.1+i*.05,.4));
+for(let i=0;i<9000;i++){const d=nm([rnd()-.5,rnd()-.5,rnd()-.5]),r=.86+rnd()*.06,g=d[1]<.05&&rnd()<.5;
+  add(d.map(q=>q*r),g?35:85,g?85:32,g?48:65,.05+rnd()*.4);}
+for(let i=0;i<360;i++)for(let j=0;j<=50;j++){const th=i/360*6.2832,f=j/50,y=mix(-2.35,-.5,f);
+  let r=mix(.04,1.5,f)*(1+.07*Math.sin(th*9+f*2));if(f>.92)r*=1+(f-.92)*1.2;
+  const x=r*Math.cos(th),z=r*Math.sin(th),pl=.5+.5*Math.sin(th*9+f*2),sh=.75+.35*Math.sin(th)*f;
+  add([x,y,z],mix(150,222,pl)*sh,mix(82,148,pl)*sh,mix(125,188,pl)*sh,.58+.27*f+rnd()*.03);}
+// mašle
+const RB=[232,208,222];
+for(let i=0;i<220;i++)for(let j=0;j<5;j++){const th=i/220*6.2832;add([.66*Math.cos(th),-1.62+(j-2)*.045,.66*Math.sin(th)],...RB,.86+rnd()*.05);}
+for(const sd of[-1,1]){
+  for(let i=0;i<520;i++){const a=rnd()*6.2832,rr=.55+rnd()*.45,ph=sd*.4,ex=.3*rr*Math.cos(a),ey=.17*rr*Math.sin(a);
+    const x=sd*.3+ex*Math.cos(ph)-ey*Math.sin(ph),y=-1.6+ex*Math.sin(ph)+ey*Math.cos(ph);
+    const k=.8+.3*rr;add([x,y,.72+(rnd()-.5)*.05],RB[0]*k,RB[1]*k,RB[2]*k,.9+rnd()*.05);}
+  for(let i=0;i<70;i++)for(let j=0;j<5;j++){const q=i/70;add([sd*.22*q+(j-2)*.02,-1.62-.45*q,.74-.12*q],215,170,198,.92+rnd()*.05);}
+}
+for(let i=0;i<120;i++){const d=nm([rnd()-.5,rnd()-.5,rnd()-.5]);add([d[0]*.1,-1.62+d[1]*.1,.74+d[2]*.1],215,180,200,.95);}
+for(const[bx,by,bz]of[[-.62,1.15,.62],[-1.0,.8,.5]])for(let w=-1;w<=1;w+=2)for(let i=0;i<300;i++){
+  const a=rnd()*6.2832,r=Math.sqrt(rnd()),ex=r*Math.cos(a)*.14,ey=r*Math.sin(a)*.1,k=.7+.5*(1-r);
+  add([bx+w*(.16+ex*.9),by+ey,bz+(rnd()-.5)*.02+w*ex*.15],70*k,(150+rnd()*30)*k,235*k,.72+rnd()*.1,1);}
+const N=X.length,fX=Float32Array.from(X),fY=Float32Array.from(Y),fZ=Float32Array.from(Z),fT=Float32Array.from(T),fP=Float32Array.from(PH),fS=Uint8Array.from(SP);
+const cR=Uint8Array.from(R),cG=Uint8Array.from(G),cB=Uint8Array.from(B);
+const zb=new Float32Array(COLS*ROWS),rr=new Uint8Array(COLS*ROWS),gg=new Uint8Array(COLS*ROWS),bb=new Uint8Array(COLS*ROWS);
+
+// kamera
+const ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+const SHOTS=[1,7,3,12,0,9,5,14,2,10];
+const OV=[0,-.55,0];
+function cam(t){
+  if(reduced)return{f:0,fi:0,Z:1};
+  if(t<INTRO)return{f:1-ease(Math.min(1,t/(INTRO*.85))),fi:0,Z:3.6};
+  const u=(t-INTRO)%SHOT,k=Math.floor((t-INTRO)/SHOT);
+  const f=u<4?0:u<6?ease((u-4)/2):u<9?1:u<11?1-ease((u-9)/2):0;
+  return{f,fi:SHOTS[k%SHOTS.length],Z:3.3};
+}
+let t0=performance.now(),last=t0;
+function render(t){
+  const p=reduced?1:Math.min(1,t/INTRO),c=cam(t),ang=reduced?.6:.3+t*.22,tilt=.2;
+  const ca=Math.cos(ang),sa=Math.sin(ang),ct=Math.cos(tilt),st=Math.sin(tilt);
+  const fl=LIL[c.fi].n,fp=[fl[0]*1.25,fl[1]*1.25,fl[2]*1.25];
+  const tg=[mix(OV[0],fp[0],c.f),mix(OV[1],fp[1],c.f),mix(OV[2],fp[2],c.f)];
+  const tx=tg[0]*ca+tg[2]*sa,tz1=-tg[0]*sa+tg[2]*ca,ty=tg[1]*ct-tz1*st,tz=tg[1]*st+tz1*ct;
+  const sc=BASE*Math.exp(Math.log(c.Z)*c.f),sz=Math.max(2,Math.round(sc*.05)),half=sz>>1;
+  zb.fill(-1e9);
+  for(let i=0;i<N;i++){
+    if(fT[i]>p)continue;
+    const x=fX[i],y=fY[i],z=fZ[i];
+    const x1=x*ca+z*sa,z1=-x*sa+z*ca,y2=y*ct-z1*st,z2=y*st+z1*ct;
+    const pf=1/(1-(z2-tz)*.1);
+    const sx=COLS/2+(x1-tx)*sc*pf,sy=ROWS/2-(y2-ty)*sc*pf;
+    if(sx<-sz||sx>COLS+sz||sy<-sz||sy>ROWS+sz)continue;
+    let r=cR[i],g=cG[i],b=cB[i];
+    if(p<1&&p-fT[i]<.012){r=mix(r,255,.6);g=mix(g,255,.6);b=mix(b,255,.6);}
+    else if(fS[i]&&Math.sin(t*2.5+fP[i]*7)>.985){r=g=b=255;}
+    const x0=Math.round(sx)-half,y0=Math.round(sy)-half;
+    for(let yy=Math.max(0,y0);yy<Math.min(ROWS,y0+sz);yy++)for(let xx=Math.max(0,x0);xx<Math.min(COLS,x0+sz);xx++){
+      const ci=yy*COLS+xx;if(z2>zb[ci]){zb[ci]=z2;rr[ci]=r;gg[ci]=g;bb[ci]=b;}}
+  }
+  const d=img.data;
+  for(let i=0;i<COLS*ROWS;i++){const o=i*4;let s=i;
+    if(zb[i]<-1e8){const x=i%COLS,y=(i/COLS)|0;let n=0,bz=-1e9,bi=-1,q;
+      if(x>0){q=i-1;if(zb[q]>-1e8){n++;if(zb[q]>bz){bz=zb[q];bi=q;}}}
+      if(x<COLS-1){q=i+1;if(zb[q]>-1e8){n++;if(zb[q]>bz){bz=zb[q];bi=q;}}}
+      if(y>0){q=i-COLS;if(zb[q]>-1e8){n++;if(zb[q]>bz){bz=zb[q];bi=q;}}}
+      if(y<ROWS-1){q=i+COLS;if(zb[q]>-1e8){n++;if(zb[q]>bz){bz=zb[q];bi=q;}}}
+      s=n>=2?bi:-1;}
+    if(s<0){d[o]=d[o+1]=d[o+2]=0;}else{d[o]=Math.min(255,rr[s]*1.2);d[o+1]=Math.min(255,gg[s]*1.2);d[o+2]=Math.min(255,bb[s]*1.2);}
+    d[o+3]=255;}
+  sx.putImageData(img,0,0);
+  ctx.imageSmoothingEnabled=false;ctx.globalCompositeOperation='source-over';
+  ctx.drawImage(sm,0,0,cv.width,cv.height);
+  ctx.globalCompositeOperation='multiply';ctx.drawImage(mk,0,0);ctx.globalCompositeOperation='source-over';
+}
+
+// běžící kód
+const CODE=["def build_rose(points, axis, light, dark, spin, spacing, lily_dirs, kept):","    frame = flower_frame(axis, spin)","    origin = DOME_CENTER + axis * 1.60","    petals = 17","    for k in range(petals):","        q = k / (petals - 1)","        reach = ROSE_SIZE * (0.95 + 0.22 * q)","        span = 1.35 - 0.50 * q","        ns = max(6, int(2 * span * reach / spacing))","        s = np.linspace(0.25, 1.0, ns)[:, None]","        lean = math.radians(3 + 62 * q ** 1.15)","        curl = 0.55 * q * smoothstep(0.62, 1.0, s)","        edge = 1.0 - 0.20 * np.abs(u) ** 2.6","        height = reach * s * edge * math.cos(lean)","        angle = GOLDEN * k + u * span","        local = np.stack([radius * np.cos(angle), height, radius * np.sin(angle)])","        pos = origin + local @ frame","        tone = smoothstep(0.62, 1.0, s) * (0.85 + 0.15 * q)","        color = mix(rgb(dark), rgb(light), np.clip(tone, 0, 1))","        keep = ~(np.dot(pos, lily_dirs.T) > 0.6).any(axis=-1)","        points.add(pos[keep], sheet_normals(pos)[keep], color[keep])","    points.close(axis, -0.60)",""];
+const codeEl=document.getElementById('kcode');
+let li=0,chi=0,lineNo=238,done=[],acc=0;
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const hl=s=>esc(s).replace(/\b(def|for|in|return|import)\b/g,'<i class="k">$1</i>').replace(/\b(\d+\.?\d*)\b/g,'<span class="m">$1</span>').replace(/\b([a-z_]+)(?=\()/g,'<span class="f">$1</span>');
+function typeCode(dt,t){
+  acc+=dt*(t<INTRO?110:55);
+  while(acc>=1){acc--;const ln=CODE[li];chi++;
+    if(chi>ln.length){done.push([lineNo++,ln]);if(done.length>12)done.shift();li=(li+1)%(CODE.length);if(li===0)li=1;chi=0;}}
+  const cur=CODE[li].slice(0,chi);
+  const rows=done.slice(-11).map(([n,l])=>`<span class="n">${n}</span>${hl(l)}`);
+  rows.push(`<span class="n">${lineNo}</span>${hl(cur)}▌`);
+  codeEl.innerHTML=rows.slice(-12).join('\n');
+}
+function loop(now){
+  const t=(now-t0)/1000,dt=Math.min(.1,(now-last)/1000);last=now;
+  render(t);typeCode(dt,t);requestAnimationFrame(loop);
+}
+let ukazano=false;
+const kbtn=document.getElementById('kbtn');
+const ukaz=()=>{if(ukazano)return;ukazano=true;clearTimeout(casKytice);kbtn.classList.remove('videt');document.getElementById('kytice').classList.add('videt');window.kyticeAktivni=true;t0=performance.now();last=t0;requestAnimationFrame(loop);};
+kbtn.classList.add('videt');kbtn.onclick=ukaz;
+const casKytice=setTimeout(ukaz,5000);
+}
 </script>
 </body>
 </html>
